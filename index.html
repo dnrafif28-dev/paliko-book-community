@@ -118,9 +118,30 @@
 <footer>
   PALIKO BOOK COMMUNITY © 2026
 </footer>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://vymkcekzaijxkqdwhccx.supabase.co/rest/v1/";
+const SUPABASE_KEY = "sb_publishable_uuRQi9zrNNz9qLEd-U-nYg_p1uj4vDv;
 
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+  async function tesKoneksi() {
+  const { data, error } = await db
+    .from("kegiatan")
+    .select("id")
+    .limit(1);
+
+  if (error) {
+    console.error(error);
+    alert("Koneksi belum berhasil: " + error.message);
+  } else {
+    alert("Koneksi Supabase berhasil!");
+  }
+}
+
+tesKoneksi();
+);
 // DATA
 let jadwal = JSON.parse(localStorage.getItem("jadwal")) || [];
 let absensi = JSON.parse(localStorage.getItem("absensi")) || {};
