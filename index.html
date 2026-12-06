@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Paliko Book Community</title>
+<link rel="stylesheet" type="text/css" href="style.css">
+</head>
+
+<body>
+
+<header>
+  <img src="paliko.png" alt="Logo Paliko" class="logo">
+  <h1>PALIKO BOOK COMMUNITY</h1>
+  <p>Ruang bertemu, membaca, dan bertukar pikiran.</p>
+</header>
+
+<nav>
+  <button onclick="showPage('jadwal')">Jadwal Kegiatan</button>
+  <button onclick="showPage('absensi')">Absensi</button>
+  <button onclick="showPage('admin')">Admin</button>
+</nav>
+
+<div class="container">
+
+<!-- HALAMAN JADWAL -->
+
+<section id="jadwal" class="section active">
+  <h2>Jadwal Kegiatan</h2>
+  <div id="jadwalList"></div>
+</section>
+
+<!-- HALAMAN ABSENSI -->
+
+<section id="absensi" class="section">
+  <h2>Formulir Absensi</h2>
+
+  <div class="card">
+    <label>Pilih Kegiatan</label>
+    <select id="pilihKegiatan">
+      <option value="">Pilih jadwal kegiatan</option>
+    </select>
+
+    <label>Nama Peserta</label>
+    <input id="nama" placeholder="Nama lengkap">
+
+    <label>Asal</label>
+    <input id="asal" placeholder="Asal sekolah / komunitas">
+
+    <label>Judul Buku dan Penulis</label>
+    <input id="buku" placeholder="Judul buku - Nama penulis">
+
+    <label>Kalimat Motivasi</label>
+    <textarea id="motivasi" placeholder="Tuliskan kalimat motivasimu..."></textarea>
+
+    <button onclick="kirimAbsensi()">Kirim Absensi</button>
+  </div>
+</section>
+
+<!-- HALAMAN ADMIN -->
+
+<section id="admin" class="section">
+  <h2>Panel Admin</h2>
+
+  <div class="card" id="loginAdmin">
+    <h3>Login Admin</h3>
+    <input type="password" id="passwordAdmin" placeholder="Password admin">
+    <button onclick="login()">Masuk</button>
+  </div>
+
+  <div id="adminPanel">
+
+    <div class="card">
+      <h3>Tambah Jadwal Kegiatan</h3>
+
+      <label>Nama Kegiatan</label>
+      <input id="namaKegiatan" placeholder="Nama kegiatan">
+
+      <label>Tanggal</label>
+      <input type="date" id="tanggal">
+
+      <label>Waktu</label>
+      <input type="time" id="waktu">
+
+      <label>Tempat</label>
+      <input id="tempat" placeholder="Lokasi kegiatan">
+
+      <label>Deskripsi</label>
+      <textarea id="deskripsi" placeholder="Deskripsi kegiatan"></textarea>
+
+      <button onclick="tambahJadwal()">Tambah Jadwal</button>
+    </div>
+
+    <div class="card">
+      <h3>Daftar Jadwal dan Absensi</h3>
+      <div id="adminJadwal"></div>
+    </div>
+
+    <button class="danger" onclick="logout()">Keluar Admin</button>
+  </div>
+</section>
+
+<!-- DETAIL ABSENSI -->
+
+<section id="detail" class="section">
+  <button onclick="showPage('jadwal')">← Kembali</button>
+  <div class="card">
+    <h2 id="judulDetail"></h2>
+    <div id="informasiDetail" class="info"></div>
+    <h3>Daftar Peserta</h3>
+    <div id="daftarPeserta"></div>
+  </div>
+</section>
+
+</div>
+
+<footer>
+  PALIKO BOOK COMMUNITY © 2026
+</footer>
+
+<script>
+
+// DATA
+let jadwal = JSON.parse(localStorage.getItem("jadwal")) || [];
+let absensi = JSON.parse(localStorage.getItem("absensi")) || {};
+
+let kegiatanAktif = null;
+let adminAktif = false;
+
+// NAVIGASI
+function showPage(id) {
+  document.querySelectorAll(".section").forEach(s => {
+    s.classList.remove("active");
+  });
+
+  document.getElementById(id).classList.add("active");
+
+  if(id === "absensi") tampilkanPilihan();
+  if(id === "admin") tampilkanAdmin();
+}
+
+// LOGIN ADMIN
+function login() {
+  const password = document.getElementById("passwordAdmin").value;
+
+  if(password === "paliko123") {
+    adminAktif = true;
+    document.getElementById("loginAdmin").style.display = "none";
+    document.getElementById("adminPanel").style.display = "block";
+    tampilkanAdmin();
+  } else {
+    alert("Password salah!");
+  }
+}
+
+function logout() {
+  adminAktif = false;
+  document.getElementById("loginAdmin").style.display = "block";
+  document.getElementById("adminPanel").style.display = "none";
+}
+
+// TAMBAH JADWAL
+function tambahJadwal() {
+  if(!adminAktif) return;
+
+  const nama = document.getElementById("namaKegiatan").value;
+  const tanggal = document.getElementById("tanggal").value;
+  const waktu = document.getElementById("waktu").value;
+  const tempat = document.getElementById("tempat").value;
+  const deskripsi = document.getElementById("deskripsi").value;
+
+  if(!nama || !tanggal || !waktu || !tempat) {
+    alert("Lengkapi data kegiatan!");
+    return;
+  }
+
+  const id = Date.now().toString();
+
+  jadwal.push({
+    id, nama, tanggal, waktu, tempat, deskripsi
+  });
+
+  absensi[id] = [];
+
+  simpanData();
+
+  document.getElementById("namaKegiatan").value = "";
+  document.getElementById("tanggal").value = "";
+  document.getElementById("waktu").value = "";
+  document.getElementById("tempat").value = "";
+  document.getElementById("deskripsi").value = "";
+
+  tampilkanAdmin();
+  tampilkanJadwal();
+
+  alert("Jadwal berhasil ditambahkan!");
+}
+
+// SIMPAN DATA
+function simpanData() {
+  localStorage.setItem("jadwal", JSON.stringify(jadwal));
+  localStorage.setItem("absensi", JSON.stringify(absensi));
+}
+
+// TAMPILKAN JADWAL
+function tampilkanJadwal() {
+  const area = document.getElementById("jadwalList");
+
+  if(jadwal.length === 0) {
+    area.innerHTML = "<p>Belum ada jadwal kegiatan.</p>";
+    return;
+  }
+
+  area.innerHTML = jadwal.map(j => `
+    <div class="card">
+      <h3>${aman(j.nama)}</h3>
+      <p class="info">
+        📅 ${aman(j.tanggal)}<br>
+        🕒 ${aman(j.waktu)}<br>
+        📍 ${aman(j.tempat)}
+      </p>
+      <p>${aman(j.deskripsi || "")}</p>
+      <br>
+      <button onclick="bukaDetail('${j.id}')">
+        Lihat Kegiatan
+      </button>
+    </div>
+  `).join("");
+}
+
+// PILIH KEGIATAN
+function tampilkanPilihan() {
+  const select = document.getElementById("pilihKegiatan");
+
+  select.innerHTML = '<option value="">Pilih jadwal kegiatan</option>';
+
+  jadwal.forEach(j => {
+    select.innerHTML += `
+      <option value="${j.id}">${aman(j.nama)} - ${aman(j.tanggal)}</option>
+    `;
+  });
+}
+
+// KIRIM ABSENSI
+function kirimAbsensi() {
+  const id = document.getElementById("pilihKegiatan").value;
+  const nama = document.getElementById("nama").value.trim();
+  const asal = document.getElementById("asal").value.trim();
+  const buku = document.getElementById("buku").value.trim();
+  const motivasi = document.getElementById("motivasi").value.trim();
+
+  if(!id || !nama || !asal || !buku || !motivasi) {
+    alert("Lengkapi seluruh formulir!");
+    return;
+  }
+
+  if(!absensi[id]) absensi[id] = [];
+
+  const sudahAda = absensi[id].some(
+    p => p.nama.toLowerCase() === nama.toLowerCase()
+  );
+
+  if(sudahAda) {
+    alert("Nama ini sudah mengisi absensi kegiatan!");
+    return;
+  }
+
+  absensi[id].push({
+    nama, asal, buku, motivasi
+  });
+
+  simpanData();
+
+  document.getElementById("nama").value = "";
+  document.getElementById("asal").value = "";
+  document.getElementById("buku").value = "";
+  document.getElementById("motivasi").value = "";
+
+  alert("Absensi berhasil dikirim!");
+}
+
+// DETAIL KEGIATAN
+function bukaDetail(id) {
+  const j = jadwal.find(x => x.id === id);
+  if(!j) return;
+
+  kegiatanAktif = id;
+
+  document.getElementById("judulDetail").textContent = j.nama;
+
+  document.getElementById("informasiDetail").innerHTML = `
+    Tanggal: ${aman(j.tanggal)}<br>
+    Waktu: ${aman(j.waktu)}<br>
+    Tempat: ${aman(j.tempat)}<br>
+    Deskripsi: ${aman(j.deskripsi || "-")}
+  `;
+
+  tampilkanPeserta();
+  showPage("detail");
+}
+
+// TAMPILKAN PESERTA
+function tampilkanPeserta() {
+  const peserta = absensi[kegiatanAktif] || [];
+  const area = document.getElementById("daftarPeserta");
+
+  if(peserta.length === 0) {
+    area.innerHTML = "<p>Belum ada peserta yang mengisi absensi.</p>";
+    return;
+  }
+
+  area.innerHTML = peserta.map((p,i) => `
+    <div class="card">
+      <h3>${i+1}. ${aman(p.nama)}</h3>
+      <p class="info">
+        Asal: ${aman(p.asal)}<br>
+        Buku: ${aman(p.buku)}<br>
+        Motivasi: ${aman(p.motivasi)}
+      </p>
+    </div>
+  `).join("");
+}
+
+// PANEL ADMIN
+function tampilkanAdmin() {
+  if(!adminAktif) return;
+
+  const area = document.getElementById("adminJadwal");
+
+  if(jadwal.length === 0) {
+    area.innerHTML = "<p>Belum ada jadwal.</p>";
+    return;
+  }
+
+  area.innerHTML = jadwal.map(j => `
+    <div class="card">
+      <h3>${aman(j.nama)}</h3>
+      <p>${aman(j.tanggal)} | ${aman(j.waktu)}</p>
+      <p>Peserta: ${(absensi[j.id] || []).length}</p>
+      <br>
+      <button onclick="bukaDetail('${j.id}')">
+        Lihat Absensi
+      </button>
+      <button class="danger" onclick="hapusJadwal('${j.id}')">
+        Hapus
+      </button>
+    </div>
+  `).join("");
+}
+
+// HAPUS JADWAL
+function hapusJadwal(id) {
+  if(!adminAktif) return;
+
+  if(confirm("Hapus jadwal beserta seluruh data absensinya?")) {
+    jadwal = jadwal.filter(j => j.id !== id);
+    delete absensi[id];
+
+    simpanData();
+    tampilkanJadwal();
+    tampilkanAdmin();
+  }
+}
+
+// AMANKAN TEKS PENGGUNA
+function aman(teks) {
+  return String(teks).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+// MULAI
+tampilkanJadwal();
+
+</script>
+</body>
+</html>

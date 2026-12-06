@@ -1,0 +1,309 @@
+/* =================================
+   PALIKO BOOK COMMUNITY
+   MAIN STYLESHEET
+================================= */
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --primary: #244b38;
+    --secondary: #315f46;
+    --accent: #d5a85b;
+    --background: #f4f5f2;
+    --white: #ffffff;
+    --text: #26352d;
+    --muted: #777777;
+    --danger: #a63b35;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    line-height: 1.6;
+}
+
+/* HEADER */
+header {
+    background: var(--primary);
+    color: var(--white);
+    padding: 35px 20px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 28px;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+}
+
+header p {
+    color: #e0e9e2;
+    font-size: 14px;
+}
+
+/* NAVIGATION */
+
+nav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    padding: 15px;
+    background: var(--white);
+    border-bottom: 1px solid #e5e5e5;
+    flex-wrap: wrap;
+}
+
+button {
+    border: none;
+    padding: 11px 18px;
+    border-radius: 7px;
+    background: var(--secondary);
+    color: var(--white);
+    cursor: pointer;
+    font-size: 14px;
+    transition: 0.2s;
+}
+
+button:hover {
+    background: var(--primary);
+    transform: translateY(-2px);
+}
+
+/* MAIN CONTAINER */
+
+.container {
+    max-width: 900px;
+    margin: 30px auto;
+    padding: 15px;
+}
+
+.section {
+    display: none;
+}
+
+.section.active {
+    display: block;
+}
+
+h2 {
+    color: var(--primary);
+    margin-bottom: 20px;
+    font-size: 24px;
+}
+
+h3 {
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+
+/* CARDS */
+
+.card {
+    background: var(--white);
+    padding: 22px;
+    border-radius: 12px;
+    margin: 16px 0;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.05);
+    border: 1px solid #eeeeee;
+}
+
+.info {
+    line-height: 1.9;
+    margin-bottom: 15px;
+}
+
+.small {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+
+/* FORM */
+
+input,
+textarea,
+select {
+    width: 100%;
+    padding: 13px;
+    margin: 7px 0 18px;
+    border: 1px solid #d5d5d5;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 14px;
+    background: #fff;
+    outline: none;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+    border-color: var(--secondary);
+    box-shadow: 0 0 0 3px rgba(49,95,70,0.1);
+}
+
+textarea {
+    resize: vertical;
+    min-height: 100px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+    color: var(--primary);
+}
+
+/* BUTTON VARIANTS */
+
+.danger {
+    background: var(--danger);
+}
+
+.danger:hover {
+    background: #792721;
+}
+
+/* ADMIN */
+
+#adminPanel {
+    display: none;
+}
+
+#loginAdmin {
+    max-width: 500px;
+}
+
+/* FOOTER */
+
+footer {
+    text-align: center;
+    padding: 25px 15px;
+    margin-top: 40px;
+    background: var(--primary);
+    color: var(--white);
+    font-size: 13px;
+}
+
+/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+
+    header {
+        padding: 28px 15px;
+    }
+
+    header h1 {
+        font-size: 21px;
+    }
+
+    nav {
+        gap: 7px;
+    }
+
+    nav button {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+    .container {
+        margin: 15px auto;
+        padding: 12px;
+    }
+
+    .card {
+        padding: 17px;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+
+    button {
+        font-size: 13px;
+    }
+}/* MOBILE RESPONSIVE */
+
+@media (max-width: 600px) {
+    header {
+        padding: 28px 15px;
+    }
+
+    header h1 {
+        font-size: 21px;
+    }
+
+    nav {
+        gap: 7px;
+    }
+
+    nav button {
+        padding: 10px 12px;
+        font-size: 12px;
+    }
+
+    .container {
+        margin: 15px auto;
+        padding: 12px;
+    }
+
+    .card {
+        padding: 17px;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+
+    button {
+        font-size: 13px;
+    }
+}
+
+/* LOGO */
+
+.logo {
+    display: block;
+    width: 110px;
+    height: 110px;
+    object-fit: contain;
+    margin: 0 auto 15px;
+}
+
+/* BUTTON ANIMATION */
+
+button {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    transition: transform 0.15s ease,
+                box-shadow 0.2s ease,
+                background 0.2s ease;
+    box-shadow: 0 3px 7px rgba(0,0,0,0.12);
+}
+
+button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 14px rgba(0,0,0,0.18);
+}
+
+button:active {
+    transform: scale(0.93);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+
+button:focus-visible {
+    outline: 3px solid #d5a85b;
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    button {
+        transition: none;
+    }
+}
