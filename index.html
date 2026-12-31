@@ -1,11 +1,11 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Paliko Book Community</title>
-<link rel="stylesheet" type="text/css" href="style.css">
+<link rel="stylesheet" href="style.css">
 </head>
 
 <body>
@@ -17,21 +17,17 @@
 </header>
 
 <nav>
-  <button onclick="showPage('jadwal')">Jadwal Kegiatan</button>
-  <button onclick="showPage('absensi')">Absensi</button>
-  <button onclick="showPage('admin')">Admin</button>
+  <button type="button" onclick="showPage('jadwal')">Jadwal Kegiatan</button>
+  <button type="button" onclick="showPage('absensi')">Absensi</button>
+  <button type="button" onclick="showPage('admin')">Admin</button>
 </nav>
 
 <div class="container">
-
-<!-- HALAMAN JADWAL -->
 
 <section id="jadwal" class="section active">
   <h2>Jadwal Kegiatan</h2>
   <div id="jadwalList"></div>
 </section>
-
-<!-- HALAMAN ABSENSI -->
 
 <section id="absensi" class="section">
   <h2>Formulir Absensi</h2>
@@ -54,11 +50,9 @@
     <label>Kalimat Motivasi</label>
     <textarea id="motivasi" placeholder="Tuliskan kalimat motivasimu..."></textarea>
 
-    <button onclick="kirimAbsensi()">Kirim Absensi</button>
+    <button type="button" onclick="kirimAbsensi()">Kirim Absensi</button>
   </div>
 </section>
-
-<!-- HALAMAN ADMIN -->
 
 <section id="admin" class="section">
   <h2>Panel Admin</h2>
@@ -66,10 +60,10 @@
   <div class="card" id="loginAdmin">
     <h3>Login Admin</h3>
     <input type="password" id="passwordAdmin" placeholder="Password admin">
-    <button onclick="login()">Masuk</button>
+    <button type="button" onclick="login()">Masuk</button>
   </div>
 
-  <div id="adminPanel">
+  <div id="adminPanel" style="display:none">
 
     <div class="card">
       <h3>Tambah Jadwal Kegiatan</h3>
@@ -89,7 +83,7 @@
       <label>Deskripsi</label>
       <textarea id="deskripsi" placeholder="Deskripsi kegiatan"></textarea>
 
-      <button onclick="tambahJadwal()">Tambah Jadwal</button>
+      <button type="button" onclick="tambahJadwal()">Tambah Jadwal</button>
     </div>
 
     <div class="card">
@@ -97,14 +91,13 @@
       <div id="adminJadwal"></div>
     </div>
 
-    <button class="danger" onclick="logout()">Keluar Admin</button>
+    <button type="button" class="danger" onclick="logout()">Keluar Admin</button>
   </div>
 </section>
 
-<!-- DETAIL ABSENSI -->
-
 <section id="detail" class="section">
-  <button onclick="showPage('jadwal')">← Kembali</button>
+  <button type="button" onclick="showPage('jadwal')">← Kembali</button>
+
   <div class="card">
     <h2 id="judulDetail"></h2>
     <div id="informasiDetail" class="info"></div>
@@ -121,44 +114,65 @@
 
 <script>
 
-
-  if (error) {
-    console.error(error);
-    alert("Koneksi belum berhasil: " + error.message);
-  } else {
-    alert("Koneksi Supabase berhasil!");
-  }
-}
-
-
-);
+// =========================
 // DATA
+// =========================
+
 let jadwal = JSON.parse(localStorage.getItem("jadwal")) || [];
 let absensi = JSON.parse(localStorage.getItem("absensi")) || {};
 
 let kegiatanAktif = null;
 let adminAktif = false;
 
+// =========================
+// PENYIMPANAN
+// =========================
+
+function simpanData() {
+  try {
+    localStorage.setItem("jadwal", JSON.stringify(jadwal));
+    localStorage.setItem("absensi", JSON.stringify(absensi));
+    return true;
+  } catch (error) {
+    alert("Gagal menyimpan data: " + error.message);
+    return false;
+  }
+}
+
+// =========================
 // NAVIGASI
+// =========================
+
 function showPage(id) {
+  const halaman = document.getElementById(id);
+
+  if (!halaman) return;
+
   document.querySelectorAll(".section").forEach(s => {
     s.classList.remove("active");
   });
 
-  document.getElementById(id).classList.add("active");
+  halaman.classList.add("active");
 
-  if(id === "absensi") tampilkanPilihan();
-  if(id === "admin") tampilkanAdmin();
+  if (id === "jadwal") tampilkanJadwal();
+  if (id === "absensi") tampilkanPilihan();
+  if (id === "admin") tampilkanAdmin();
+  if (id === "detail") tampilkanPeserta();
 }
 
+// =========================
 // LOGIN ADMIN
+// =========================
+
 function login() {
   const password = document.getElementById("passwordAdmin").value;
 
-  if(password === "paliko123") {
+  if (password === "paliko123") {
     adminAktif = true;
+
     document.getElementById("loginAdmin").style.display = "none";
     document.getElementById("adminPanel").style.display = "block";
+
     tampilkanAdmin();
   } else {
     alert("Password salah!");
@@ -167,21 +181,27 @@ function login() {
 
 function logout() {
   adminAktif = false;
+
   document.getElementById("loginAdmin").style.display = "block";
   document.getElementById("adminPanel").style.display = "none";
+
+  document.getElementById("passwordAdmin").value = "";
 }
 
+// =========================
 // TAMBAH JADWAL
-function tambahJadwal() {
-  if(!adminAktif) return;
+// =========================
 
-  const nama = document.getElementById("namaKegiatan").value;
+function tambahJadwal() {
+  if (!adminAktif) return;
+
+  const nama = document.getElementById("namaKegiatan").value.trim();
   const tanggal = document.getElementById("tanggal").value;
   const waktu = document.getElementById("waktu").value;
-  const tempat = document.getElementById("tempat").value;
-  const deskripsi = document.getElementById("deskripsi").value;
+  const tempat = document.getElementById("tempat").value.trim();
+  const deskripsi = document.getElementById("deskripsi").value.trim();
 
-  if(!nama || !tanggal || !waktu || !tempat) {
+  if (!nama || !tanggal || !waktu || !tempat) {
     alert("Lengkapi data kegiatan!");
     return;
   }
@@ -189,18 +209,24 @@ function tambahJadwal() {
   const id = Date.now().toString();
 
   jadwal.push({
-    id, nama, tanggal, waktu, tempat, deskripsi
+    id,
+    nama,
+    tanggal,
+    waktu,
+    tempat,
+    deskripsi
   });
 
   absensi[id] = [];
 
-  simpanData();
+  if (!simpanData()) {
+    jadwal.pop();
+    delete absensi[id];
+    return;
+  }
 
-  document.getElementById("namaKegiatan").value = "";
-  document.getElementById("tanggal").value = "";
-  document.getElementById("waktu").value = "";
-  document.getElementById("tempat").value = "";
-  document.getElementById("deskripsi").value = "";
+  ["namaKegiatan", "tanggal", "waktu", "tempat", "deskripsi"]
+    .forEach(id => document.getElementById(id).value = "");
 
   tampilkanAdmin();
   tampilkanJadwal();
@@ -208,17 +234,14 @@ function tambahJadwal() {
   alert("Jadwal berhasil ditambahkan!");
 }
 
-// SIMPAN DATA
-function simpanData() {
-  localStorage.setItem("jadwal", JSON.stringify(jadwal));
-  localStorage.setItem("absensi", JSON.stringify(absensi));
-}
-
+// =========================
 // TAMPILKAN JADWAL
+// =========================
+
 function tampilkanJadwal() {
   const area = document.getElementById("jadwalList");
 
-  if(jadwal.length === 0) {
+  if (!jadwal.length) {
     area.innerHTML = "<p>Belum ada jadwal kegiatan.</p>";
     return;
   }
@@ -232,28 +255,34 @@ function tampilkanJadwal() {
         📍 ${aman(j.tempat)}
       </p>
       <p>${aman(j.deskripsi || "")}</p>
-      <br>
-      <button onclick="bukaDetail('${j.id}')">
+      <button type="button" onclick="bukaDetail('${j.id}')">
         Lihat Kegiatan
       </button>
     </div>
   `).join("");
 }
 
+// =========================
 // PILIH KEGIATAN
+// =========================
+
 function tampilkanPilihan() {
   const select = document.getElementById("pilihKegiatan");
 
   select.innerHTML = '<option value="">Pilih jadwal kegiatan</option>';
 
   jadwal.forEach(j => {
-    select.innerHTML += `
-      <option value="${j.id}">${aman(j.nama)} - ${aman(j.tanggal)}</option>
-    `;
+    const option = document.createElement("option");
+    option.value = j.id;
+    option.textContent = `${j.nama} - ${j.tanggal}`;
+    select.appendChild(option);
   });
 }
 
+// =========================
 // KIRIM ABSENSI
+// =========================
+
 function kirimAbsensi() {
   const id = document.getElementById("pilihKegiatan").value;
   const nama = document.getElementById("nama").value.trim();
@@ -261,40 +290,50 @@ function kirimAbsensi() {
   const buku = document.getElementById("buku").value.trim();
   const motivasi = document.getElementById("motivasi").value.trim();
 
-  if(!id || !nama || !asal || !buku || !motivasi) {
+  if (!id || !nama || !asal || !buku || !motivasi) {
     alert("Lengkapi seluruh formulir!");
     return;
   }
 
-  if(!absensi[id]) absensi[id] = [];
+  if (!jadwal.some(j => j.id === id)) {
+    alert("Kegiatan tidak ditemukan!");
+    return;
+  }
+
+  if (!absensi[id]) absensi[id] = [];
 
   const sudahAda = absensi[id].some(
     p => p.nama.toLowerCase() === nama.toLowerCase()
   );
 
-  if(sudahAda) {
+  if (sudahAda) {
     alert("Nama ini sudah mengisi absensi kegiatan!");
     return;
   }
 
-  absensi[id].push({
-    nama, asal, buku, motivasi
-  });
+  absensi[id].push({ nama, asal, buku, motivasi });
 
-  simpanData();
+  if (!simpanData()) {
+    absensi[id].pop();
+    return;
+  }
 
-  document.getElementById("nama").value = "";
-  document.getElementById("asal").value = "";
-  document.getElementById("buku").value = "";
-  document.getElementById("motivasi").value = "";
+  ["nama", "asal", "buku", "motivasi"]
+    .forEach(id => document.getElementById(id).value = "");
+
+  tampilkanAdmin();
 
   alert("Absensi berhasil dikirim!");
 }
 
+// =========================
 // DETAIL KEGIATAN
+// =========================
+
 function bukaDetail(id) {
   const j = jadwal.find(x => x.id === id);
-  if(!j) return;
+
+  if (!j) return;
 
   kegiatanAktif = id;
 
@@ -311,19 +350,22 @@ function bukaDetail(id) {
   showPage("detail");
 }
 
+// =========================
 // TAMPILKAN PESERTA
+// =========================
+
 function tampilkanPeserta() {
   const peserta = absensi[kegiatanAktif] || [];
   const area = document.getElementById("daftarPeserta");
 
-  if(peserta.length === 0) {
+  if (!peserta.length) {
     area.innerHTML = "<p>Belum ada peserta yang mengisi absensi.</p>";
     return;
   }
 
-  area.innerHTML = peserta.map((p,i) => `
+  area.innerHTML = peserta.map((p, i) => `
     <div class="card">
-      <h3>${i+1}. ${aman(p.nama)}</h3>
+      <h3>${i + 1}. ${aman(p.nama)}</h3>
       <p class="info">
         Asal: ${aman(p.asal)}<br>
         Buku: ${aman(p.buku)}<br>
@@ -333,13 +375,16 @@ function tampilkanPeserta() {
   `).join("");
 }
 
+// =========================
 // PANEL ADMIN
+// =========================
+
 function tampilkanAdmin() {
-  if(!adminAktif) return;
+  if (!adminAktif) return;
 
   const area = document.getElementById("adminJadwal");
 
-  if(jadwal.length === 0) {
+  if (!jadwal.length) {
     area.innerHTML = "<p>Belum ada jadwal.</p>";
     return;
   }
@@ -349,32 +394,47 @@ function tampilkanAdmin() {
       <h3>${aman(j.nama)}</h3>
       <p>${aman(j.tanggal)} | ${aman(j.waktu)}</p>
       <p>Peserta: ${(absensi[j.id] || []).length}</p>
-      <br>
-      <button onclick="bukaDetail('${j.id}')">
+
+      <button type="button" onclick="bukaDetail('${j.id}')">
         Lihat Absensi
       </button>
-      <button class="danger" onclick="hapusJadwal('${j.id}')">
+
+      <button type="button" class="danger" onclick="hapusJadwal('${j.id}')">
         Hapus
       </button>
     </div>
   `).join("");
 }
 
+// =========================
 // HAPUS JADWAL
-function hapusJadwal(id) {
-  if(!adminAktif) return;
+// =========================
 
-  if(confirm("Hapus jadwal beserta seluruh data absensinya?")) {
+function hapusJadwal(id) {
+  if (!adminAktif) return;
+
+  if (confirm("Hapus jadwal beserta seluruh data absensinya?")) {
+    const jadwalLama = jadwal;
+    const absensiLama = absensi;
+
     jadwal = jadwal.filter(j => j.id !== id);
     delete absensi[id];
 
-    simpanData();
+    if (!simpanData()) {
+      jadwal = jadwalLama;
+      absensi = absensiLama;
+      return;
+    }
+
     tampilkanJadwal();
     tampilkanAdmin();
   }
 }
 
-// AMANKAN TEKS PENGGUNA
+// =========================
+// AMANKAN TEKS
+// =========================
+
 function aman(teks) {
   return String(teks).replace(/[&<>"']/g, c => ({
     "&": "&amp;",
@@ -384,9 +444,14 @@ function aman(teks) {
     "'": "&#39;"
   })[c]);
 }
-// MULAI
+
+// =========================
+// MULAI APLIKASI
+// =========================
+
 tampilkanJadwal();
 
 </script>
+
 </body>
 </html>
