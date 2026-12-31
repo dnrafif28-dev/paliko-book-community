@@ -7,7 +7,6 @@
 <title>Paliko Book Community</title>
 <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
 
 <header>
@@ -26,12 +25,11 @@
 
 <section id="jadwal" class="section active">
   <h2>Jadwal Kegiatan</h2>
-  <div id="jadwalList"></div>
+  <div id="jadwalList">Memuat jadwal...</div>
 </section>
 
 <section id="absensi" class="section">
   <h2>Formulir Absensi</h2>
-
   <div class="card">
     <label>Pilih Kegiatan</label>
     <select id="pilihKegiatan">
@@ -64,7 +62,6 @@
   </div>
 
   <div id="adminPanel" style="display:none">
-
     <div class="card">
       <h3>Tambah Jadwal Kegiatan</h3>
 
@@ -97,7 +94,6 @@
 
 <section id="detail" class="section">
   <button type="button" onclick="showPage('jadwal')">← Kembali</button>
-
   <div class="card">
     <h2 id="judulDetail"></h2>
     <div id="informasiDetail" class="info"></div>
@@ -112,40 +108,106 @@
   PALIKO BOOK COMMUNITY © 2026
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
+// =================================
+// KONEKSI SUPABASE
+// =================================
 
-// =========================
-// DATA
-// =========================
+const SUPABASE_URL = "https://vymkcekzaijxkqdwhccx.supabase.co";
 
-let jadwal = JSON.parse(localStorage.getItem("jadwal")) || [];
-let absensi = JSON.parse(localStorage.getItem("absensi")) || {};
+// Ganti tulisan di bawah dengan publishable key Supabase milikmu.
+const SUPABASE_KEY = "TEMPEL_PUBLISHABLE_KEY_DI_SINI";
 
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+// =================================
+// DATA APLIKASI
+// =================================
+
+let jadwal = [];
+let absensi = {};
 let kegiatanAktif = null;
 let adminAktif = false;
 
-// =========================
-// PENYIMPANAN
-// =========================
+// =================================
+// AMANKAN TEKS
+// =================================
 
-function simpanData() {
+function aman(teks) {
+  return String(teks ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
+}
+
+// =================================
+// AMBIL DATA DARI SUPABASE
+// =================================
+
+async function muatData() {
   try {
-    localStorage.setItem("jadwal", JSON.stringify(jadwal));
-    localStorage.setItem("absensi", JSON.stringify(absensi));
+    const hasilJadwal = await db
+      .from("kegiatan")
+      .select("*")
+      .order("tanggal", { ascending: true });
+
+    if (hasilJadwal.error) throw hasilJadwal.error;
+
+    const hasilAbsensi = await db
+      .from("absensi")
+      .select("*");
+
+    if (hasilAbsensi.error) throw hasilAbsensi.error;
+
+    jadwal = hasilJadwal.data || [];
+    absensi = {};
+
+    jadwal.forEach(j => {
+      absensi[String(j.id)] = [];
+    });
+
+    (hasilAbsensi.data || []).forEach(p => {
+      const id = String(p.kegiatan_id);
+
+      if (!absensi[id]) absensi[id] = [];
+
+      absensi[id].push({
+        nama: p.nama,
+        asal: p.asal,
+        buku: p.buku,
+        motivasi: p.motivasi
+      });
+    });
+
+    tampilkanJadwal();
+    tampilkanPilihan();
+
+    if (adminAktif) tampilkanAdmin();
+    if (kegiatanAktif !== null) tampilkanPeserta();
+
     return true;
+
   } catch (error) {
-    alert("Gagal menyimpan data: " + error.message);
+    console.error(error);
+    alert("Gagal mengambil data Supabase: " + error.message);
     return false;
   }
 }
 
-// =========================
+// =================================
 // NAVIGASI
-// =========================
+// =================================
 
-function showPage(id) {
+async function showPage(id) {
   const halaman = document.getElementById(id);
-
   if (!halaman) return;
 
   document.querySelectorAll(".section").forEach(s => {
@@ -154,15 +216,17 @@ function showPage(id) {
 
   halaman.classList.add("active");
 
-  if (id === "jadwal") tampilkanJadwal();
-  if (id === "absensi") tampilkanPilihan();
+  const berhasil = await muatData();
+
+  if (!berhasil) return;
+
   if (id === "admin") tampilkanAdmin();
   if (id === "detail") tampilkanPeserta();
 }
 
-// =========================
+// =================================
 // LOGIN ADMIN
-// =========================
+// =================================
 
 function login() {
   const password = document.getElementById("passwordAdmin").value;
@@ -184,15 +248,14 @@ function logout() {
 
   document.getElementById("loginAdmin").style.display = "block";
   document.getElementById("adminPanel").style.display = "none";
-
   document.getElementById("passwordAdmin").value = "";
 }
 
-// =========================
+// =================================
 // TAMBAH JADWAL
-// =========================
+// =================================
 
-function tambahJadwal() {
+async function tambahJadwal() {
   if (!adminAktif) return;
 
   const nama = document.getElementById("namaKegiatan").value.trim();
@@ -206,37 +269,38 @@ function tambahJadwal() {
     return;
   }
 
-  const id = Date.now().toString();
+  const { error } = await db
+    .from("kegiatan")
+    .insert([{
+      nama,
+      tanggal,
+      waktu,
+      tempat,
+      deskripsi
+    }]);
 
-  jadwal.push({
-    id,
-    nama,
-    tanggal,
-    waktu,
-    tempat,
-    deskripsi
-  });
-
-  absensi[id] = [];
-
-  if (!simpanData()) {
-    jadwal.pop();
-    delete absensi[id];
+  if (error) {
+    alert("Gagal menambahkan jadwal: " + error.message);
     return;
   }
 
-  ["namaKegiatan", "tanggal", "waktu", "tempat", "deskripsi"]
-    .forEach(id => document.getElementById(id).value = "");
+  [
+    "namaKegiatan",
+    "tanggal",
+    "waktu",
+    "tempat",
+    "deskripsi"
+  ].forEach(id => {
+    document.getElementById(id).value = "";
+  });
 
-  tampilkanAdmin();
-  tampilkanJadwal();
-
+  await muatData();
   alert("Jadwal berhasil ditambahkan!");
 }
 
-// =========================
+// =================================
 // TAMPILKAN JADWAL
-// =========================
+// =================================
 
 function tampilkanJadwal() {
   const area = document.getElementById("jadwalList");
@@ -262,9 +326,9 @@ function tampilkanJadwal() {
   `).join("");
 }
 
-// =========================
+// =================================
 // PILIH KEGIATAN
-// =========================
+// =================================
 
 function tampilkanPilihan() {
   const select = document.getElementById("pilihKegiatan");
@@ -279,11 +343,11 @@ function tampilkanPilihan() {
   });
 }
 
-// =========================
+// =================================
 // KIRIM ABSENSI
-// =========================
+// =================================
 
-function kirimAbsensi() {
+async function kirimAbsensi() {
   const id = document.getElementById("pilihKegiatan").value;
   const nama = document.getElementById("nama").value.trim();
   const asal = document.getElementById("asal").value.trim();
@@ -295,47 +359,53 @@ function kirimAbsensi() {
     return;
   }
 
-  if (!jadwal.some(j => j.id === id)) {
+  if (!jadwal.some(j => String(j.id) === String(id))) {
     alert("Kegiatan tidak ditemukan!");
     return;
   }
 
-  if (!absensi[id]) absensi[id] = [];
+  const peserta = absensi[id] || [];
 
-  const sudahAda = absensi[id].some(
-    p => p.nama.toLowerCase() === nama.toLowerCase()
-  );
-
-  if (sudahAda) {
+  if (peserta.some(p => p.nama.toLowerCase() === nama.toLowerCase())) {
     alert("Nama ini sudah mengisi absensi kegiatan!");
     return;
   }
 
-  absensi[id].push({ nama, asal, buku, motivasi });
+  const { error } = await db
+    .from("absensi")
+    .insert([{
+      kegiatan_id: Number(id),
+      nama,
+      asal,
+      buku,
+      motivasi
+    }]);
 
-  if (!simpanData()) {
-    absensi[id].pop();
+  if (error) {
+    alert("Gagal mengirim absensi: " + error.message);
     return;
   }
 
-  ["nama", "asal", "buku", "motivasi"]
-    .forEach(id => document.getElementById(id).value = "");
+  ["nama", "asal", "buku", "motivasi"].forEach(id => {
+    document.getElementById(id).value = "";
+  });
 
-  tampilkanAdmin();
-
+  await muatData();
   alert("Absensi berhasil dikirim!");
 }
 
-// =========================
+// =================================
 // DETAIL KEGIATAN
-// =========================
+// =================================
 
-function bukaDetail(id) {
-  const j = jadwal.find(x => x.id === id);
+async function bukaDetail(id) {
+  const berhasil = await muatData();
+  if (!berhasil) return;
 
+  const j = jadwal.find(x => String(x.id) === String(id));
   if (!j) return;
 
-  kegiatanAktif = id;
+  kegiatanAktif = String(id);
 
   document.getElementById("judulDetail").textContent = j.nama;
 
@@ -346,13 +416,18 @@ function bukaDetail(id) {
     Deskripsi: ${aman(j.deskripsi || "-")}
   `;
 
+  document.querySelectorAll(".section").forEach(s => {
+    s.classList.remove("active");
+  });
+
+  document.getElementById("detail").classList.add("active");
+
   tampilkanPeserta();
-  showPage("detail");
 }
 
-// =========================
+// =================================
 // TAMPILKAN PESERTA
-// =========================
+// =================================
 
 function tampilkanPeserta() {
   const peserta = absensi[kegiatanAktif] || [];
@@ -375,9 +450,9 @@ function tampilkanPeserta() {
   `).join("");
 }
 
-// =========================
+// =================================
 // PANEL ADMIN
-// =========================
+// =================================
 
 function tampilkanAdmin() {
   if (!adminAktif) return;
@@ -393,7 +468,7 @@ function tampilkanAdmin() {
     <div class="card">
       <h3>${aman(j.nama)}</h3>
       <p>${aman(j.tanggal)} | ${aman(j.waktu)}</p>
-      <p>Peserta: ${(absensi[j.id] || []).length}</p>
+      <p>Peserta: ${(absensi[String(j.id)] || []).length}</p>
 
       <button type="button" onclick="bukaDetail('${j.id}')">
         Lihat Absensi
@@ -406,52 +481,44 @@ function tampilkanAdmin() {
   `).join("");
 }
 
-// =========================
+// =================================
 // HAPUS JADWAL
-// =========================
+// =================================
 
-function hapusJadwal(id) {
+async function hapusJadwal(id) {
   if (!adminAktif) return;
 
-  if (confirm("Hapus jadwal beserta seluruh data absensinya?")) {
-    const jadwalLama = jadwal;
-    const absensiLama = absensi;
+  if (!confirm("Hapus jadwal beserta seluruh data absensinya?")) return;
 
-    jadwal = jadwal.filter(j => j.id !== id);
-    delete absensi[id];
+  try {
+    const hasilAbsensi = await db
+      .from("absensi")
+      .delete()
+      .eq("kegiatan_id", Number(id));
 
-    if (!simpanData()) {
-      jadwal = jadwalLama;
-      absensi = absensiLama;
-      return;
-    }
+    if (hasilAbsensi.error) throw hasilAbsensi.error;
 
-    tampilkanJadwal();
-    tampilkanAdmin();
+    const hasilJadwal = await db
+      .from("kegiatan")
+      .delete()
+      .eq("id", Number(id));
+
+    if (hasilJadwal.error) throw hasilJadwal.error;
+
+    await muatData();
+    alert("Jadwal berhasil dihapus!");
+
+  } catch (error) {
+    alert("Gagal menghapus jadwal: " + error.message);
   }
 }
 
-// =========================
-// AMANKAN TEKS
-// =========================
-
-function aman(teks) {
-  return String(teks).replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[c]);
-}
-
-// =========================
+// =================================
 // MULAI APLIKASI
-// =========================
+// =================================
 
-tampilkanJadwal();
+muatData();
 
 </script>
-
 </body>
 </html>
